@@ -22,7 +22,7 @@ local function DrawText3Ds(coords, text)
 end
 
 local function ExchangeSuccess()
-	TriggerServerEvent('qb-crypto:server:ExchangeSuccess', math.random(1, 10))
+	TriggerServerEvent('qb-crypto:server:ExchangeSuccess')
 end
 
 local function ExchangeFail()
@@ -31,7 +31,6 @@ local function ExchangeFail()
 	local LosingNumber = math.random(1, Odd)
 	if RemoveChance == LosingNumber then
 		TriggerServerEvent('qb-crypto:server:ExchangeFail')
-		TriggerServerEvent('qb-crypto:server:SyncReboot')
 	end
 end
 
@@ -40,11 +39,9 @@ local function SystemCrashCooldown()
 		while Crypto.Exchange.RebootInfo.state do
 			if (Crypto.Exchange.RebootInfo.percentage + 1) <= 100 then
 				Crypto.Exchange.RebootInfo.percentage = Crypto.Exchange.RebootInfo.percentage + 1
-				TriggerServerEvent('qb-crypto:server:Rebooting', true, Crypto.Exchange.RebootInfo.percentage)
 			else
 				Crypto.Exchange.RebootInfo.percentage = 0
 				Crypto.Exchange.RebootInfo.state = false
-				TriggerServerEvent('qb-crypto:server:Rebooting', false, 0)
 			end
 			Wait(1200)
 		end

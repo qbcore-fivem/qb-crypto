@@ -111,6 +111,23 @@ local function HandlePriceChance()
     )
 end
 
+local function IsNearExchange(src)
+    return #(GetEntityCoords(GetPlayerPed(src)) - Crypto.Exchange.coords) <= 5.0
+end
+
+local function StartReboot()
+    Crypto.Exchange.RebootInfo.state = true
+    TriggerClientEvent('qb-crypto:client:SyncReboot', -1)
+    CreateThread(function()
+        for percentage = 1, 100 do
+            Crypto.Exchange.RebootInfo.percentage = percentage
+            Wait(1200)
+        end
+        Crypto.Exchange.RebootInfo.percentage = 0
+        Crypto.Exchange.RebootInfo.state = false
+    end)
+end
+
 -- Commands
 
 QBCore.Commands.Add('setcryptoworth', 'Set crypto value', { { name = 'crypto', help = 'Name of the crypto currency' }, { name = 'Value', help = 'New value of the crypto currency' } }, false, function(source, args)
@@ -191,17 +208,12 @@ end)
 RegisterServerEvent('qb-crypto:server:ExchangeFail', function()
     local src = source
     local Player = exports['qb-core']:GetPlayer(src)
-    local ItemData = Player.GetItemByName('cryptostick')
-    if ItemData ~= nil then
-        exports['qb-inventory']:RemoveItem(src, 'cryptostick', 1, false, 'qb-crypto:server:ExchangeFail')
+    if not Player or Crypto.Exchange.RebootInfo.state or not IsNearExchange(src) then return end
+    if exports['qb-inventory']:RemoveItem(src, 'cryptostick', 1, false, 'qb-crypto:server:ExchangeFail') then
         TriggerClientEvent('qb-inventory:client:ItemBox', src, sharedItems['cryptostick'], 'remove')
         TriggerClientEvent('QBCore:Notify', src, Lang:t('error.cryptostick_malfunctioned'), 'error')
+        StartReboot()
     end
-end)
-
-RegisterServerEvent('qb-crypto:server:Rebooting', function(state, percentage)
-    Crypto.Exchange.RebootInfo.state = state
-    Crypto.Exchange.RebootInfo.percentage = percentage
 end)
 
 RegisterServerEvent('qb-crypto:server:GetRebootState', function()
@@ -209,22 +221,16 @@ RegisterServerEvent('qb-crypto:server:GetRebootState', function()
     TriggerClientEvent('qb-crypto:client:GetRebootState', src, Crypto.Exchange.RebootInfo)
 end)
 
-RegisterServerEvent('qb-crypto:server:SyncReboot', function()
-    TriggerClientEvent('qb-crypto:client:SyncReboot', -1)
-end)
-
-RegisterServerEvent('qb-crypto:server:ExchangeSuccess', function(LuckChance)
+RegisterServerEvent('qb-crypto:server:ExchangeSuccess', function()
     local src = source
     local Player = exports['qb-core']:GetPlayer(src)
-    local ItemData = Player.GetItemByName('cryptostick')
-    if ItemData ~= nil then
-        local LuckyNumber = math.random(1, 10)
+    if not Player or Crypto.Exchange.RebootInfo.state or not IsNearExchange(src) then return end
+    if exports['qb-inventory']:RemoveItem(src, 'cryptostick', 1, false, 'qb-crypto:server:ExchangeSuccess') then
         local DeelNumber = 1000000
         local Amount = (math.random(611111, 1599999) / DeelNumber)
-        if LuckChance == LuckyNumber then
+        if math.random(1, 10) == 1 then
             Amount = (math.random(1599999, 2599999) / DeelNumber)
         end
-        exports['qb-inventory']:RemoveItem(src, 'cryptostick', 1, false, 'qb-crypto:server:ExchangeSuccess')
         Player.AddMoney('crypto', Amount, 'qb-crypto:server:ExchangeSuccess')
         TriggerClientEvent('QBCore:Notify', src, Lang:t('success.you_have_exchanged_your_cryptostick_for', { amount = Amount }), 'success', 3500)
         TriggerClientEvent('qb-inventory:client:ItemBox', src, sharedItems['cryptostick'], 'remove')
